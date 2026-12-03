@@ -2,7 +2,7 @@
 const VIEWS = [
   ['dashboard', 'Dashboard', 'grid'], ['journal', 'Journal', 'book'], ['showcase', 'Showcase', 'star'], ['strategy', 'Strategy', 'target'], ['study', 'Study', 'column'],
   '|',
-  ['chart', 'Chart', 'candle'], ['analytics', 'Analytics', 'bars'], ['propfirm', 'Propfirm', 'building'], ['ai', 'AI', 'spark'], ['progress', 'Progress', 'trophy'], ['intel', 'Intel', 'globe'], ['quarters', 'Quarters', 'quarter'], ['backtest', 'Backtest', 'replay'],
+  ['analytics', 'Analytics', 'bars'], ['propfirm', 'Propfirm', 'building'], ['ai', 'AI', 'spark'], ['progress', 'Progress', 'trophy'], ['intel', 'Intel', 'globe'], ['quarters', 'Quarters', 'quarter'], ['backtest', 'Backtest', 'replay'],
 ];
 
 function Desk({ C, onPick }) {
@@ -99,7 +99,7 @@ function App() {
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
   }, [modals.length, mode]);
   const scope = scopeLabel(S, F);
-  const V = { flex: Flex, dashboard: Dashboard, journal: Journal, showcase: Showcase, strategy: Strategy, study: Study, chart: ChartPage, analytics: Analytics, propfirm: Propfirm, ai: AIPage, progress: Progress, rewind: Dashboard, news: GlobalIntel, intel: GlobalIntel, quarters: Quarters, backtest: Backtest, flex: Flex }[view] || Dashboard;
+  const V = { flex: Flex, dashboard: Dashboard, journal: Journal, showcase: Showcase, strategy: Strategy, study: Study, chart: Dashboard, analytics: Analytics, propfirm: Propfirm, ai: AIPage, progress: Progress, rewind: Dashboard, news: GlobalIntel, intel: GlobalIntel, quarters: Quarters, backtest: Backtest, flex: Flex }[view] || Dashboard;
   const tabs = VIEWS.filter(v => v !== '|');
   const sync = store.mode === 'cloud' ? (store.syncErr ? ['wait', 'Reconnecting…'] : ['ok', 'Synced across devices' + (store.lastSync ? ' · ' + fmtTime(store.lastSync) : '')]) : store.mode === 'local' ? ['loc', 'This browser only · not syncing'] : ['wait', 'Connecting…'];
   const full = view === 'ai'; const wide = view === 'chart' && LIVE_OK && LS.get('compound.chartmode', 'live') === 'live';
