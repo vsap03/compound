@@ -52,6 +52,7 @@ function Rail({ C }) {
       ${st.checklist.map((c, i) => html`<button key=${i} class=${'chk' + (checks[i] ? ' on' : '')} onClick=${() => store.put('days', { ...day, id: k, checks: { ...checks, [i]: !checks[i] } })}><span class="bx">${checks[i] && html`<${I} n="check" w=${3}/>`}</span><span>${c}</span></button>`)}
       ${done === st.checklist.length && st.checklist.length > 0 && html`<div class="chip pos" style=${{ marginTop: '6px' }}>Cleared to trade</div>`}<//>
     <${Sec} id="mind" title="Your mind today"><${MindToday} S=${S} D=${D}/><//>
+    <${Sec} id="qtr" title="Quarters now" right=${html`<button class="lnk" onClick=${() => C.go('quarters')}>Open</button>`}><${QuartersMini} go=${() => C.go('quarters')}/><//>
     <${Sec} id="mkt" title="Markets"><${MarketClock} compact/><//>
     <${Sec} id="news" title="News today" right=${html`<button class="lnk" onClick=${() => { LS.set('compound.gitab', 'cal'); C.go('intel') }}>All</button>`}><${NewsMini}/><//>
     <${Sec} id="sess" title="Session" right=${sess?.start && !sess.end ? html`<span class="chip pos tn">● ${fmtDur(elapsed)}</span>` : null}>

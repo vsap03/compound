@@ -74,3 +74,13 @@ function Quarters({ C }) {
     <div class="card"><div class="ch"><h3>How to read it</h3></div><div class="qhow">${AMDX.map(([q, n, l]) => html`<div key=${q}><b>${q} · ${l}</b><span>${n}</span><small class="mut">${{ Q1: 'Range builds. Liquidity forms on both sides; usually best to wait.', Q2: 'The false move. Price runs one side of Q1\'s range to grab stops; the true open is set here.', Q3: 'The real expansion away from the true open, usually opposite the Q2 fake-out.', Q4: 'Either continues Q3\'s move or reverses into the next cycle.' }[q]}</small></div>`)}</div></div>
   </div>`;
 }
+
+/* compact list for the Today panel */
+function QuartersMini({ go }) {
+  const [now, setNow] = useState(() => new Date()); useEffect(() => { const i = setInterval(() => setNow(new Date()), 15000); return () => clearInterval(i) }, []);
+  const cyc = useMemo(() => cyclesAt(now), [Math.floor(+now / 15000)]);
+  const sh = cyc.filter(c => ['day', 'sess', 'micro'].includes(c.k)).map(c => c.q);
+  return html`<div class="qmini" onClick=${go} title="Open Quarterly theory">${cyc.map(c => { const fri = c.five && c.q === 4;
+    return html`<div key=${c.k} class="qmrow"><span class="mut">${c.n}</span><b class=${'qmq q' + c.q}>${fri ? 'Fri' : 'Q' + (c.q + 1)}</b><span class="qmp">${fri ? 'Week close' : AMDX[c.q][1].replace(' / reversal', '')}</span><span class="qmbar"><i style=${{ width: c.prog * 100 + '%' }}></i></span><span class="tn dim">${(ms => ms > 48 * 3600e3 ? Math.round(ms / 864e5) + 'd' : durTxt(ms))(+c.en - +now)}</span></div>` })}
+    ${sh.every(q => q === sh[0]) && html`<div class="qmnote">Day, 90-min and micro all in ${['Q1', 'Q2', 'Q3', 'Q4'][sh[0]]} · ${AMDX[sh[0]][1]}</div>`}</div>`;
+}

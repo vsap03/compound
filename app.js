@@ -4477,6 +4477,16 @@ function Quarters({ C }) {
   </div>`;
 }
 
+/* compact list for the Today panel */
+function QuartersMini({ go }) {
+  const [now, setNow] = useState(() => new Date()); useEffect(() => { const i = setInterval(() => setNow(new Date()), 15000); return () => clearInterval(i) }, []);
+  const cyc = useMemo(() => cyclesAt(now), [Math.floor(+now / 15000)]);
+  const sh = cyc.filter(c => ['day', 'sess', 'micro'].includes(c.k)).map(c => c.q);
+  return html`<div class="qmini" onClick=${go} title="Open Quarterly theory">${cyc.map(c => { const fri = c.five && c.q === 4;
+    return html`<div key=${c.k} class="qmrow"><span class="mut">${c.n}</span><b class=${'qmq q' + c.q}>${fri ? 'Fri' : 'Q' + (c.q + 1)}</b><span class="qmp">${fri ? 'Week close' : AMDX[c.q][1].replace(' / reversal', '')}</span><span class="qmbar"><i style=${{ width: c.prog * 100 + '%' }}></i></span><span class="tn dim">${(ms => ms > 48 * 3600e3 ? Math.round(ms / 864e5) + 'd' : durTxt(ms))(+c.en - +now)}</span></div>` })}
+    ${sh.every(q => q === sh[0]) && html`<div class="qmnote">Day, 90-min and micro all in ${['Q1', 'Q2', 'Q3', 'Q4'][sh[0]]} · ${AMDX[sh[0]][1]}</div>`}</div>`;
+}
+
 /* ================= Backtest: TradingView chart + bar-by-bar replay simulator ================= */
 const BT_CONTRACTS = { NQ: ['MNQ', 'NQ'], ES: ['MES', 'ES'], YM: ['MYM', 'YM'], RTY: ['M2K', 'RTY'], GC: ['MGC', 'GC'], CL: ['MCL', 'CL'] };
 const BT_TF = [['5m', '5m'], ['15m', '15m'], ['1h', '1h'], ['1d', '1D']];
@@ -4639,6 +4649,7 @@ function Rail({ C }) {
       ${st.checklist.map((c, i) => html`<button key=${i} class=${'chk' + (checks[i] ? ' on' : '')} onClick=${() => store.put('days', { ...day, id: k, checks: { ...checks, [i]: !checks[i] } })}><span class="bx">${checks[i] && html`<${I} n="check" w=${3}/>`}</span><span>${c}</span></button>`)}
       ${done === st.checklist.length && st.checklist.length > 0 && html`<div class="chip pos" style=${{ marginTop: '6px' }}>Cleared to trade</div>`}<//>
     <${Sec} id="mind" title="Your mind today"><${MindToday} S=${S} D=${D}/><//>
+    <${Sec} id="qtr" title="Quarters now" right=${html`<button class="lnk" onClick=${() => C.go('quarters')}>Open</button>`}><${QuartersMini} go=${() => C.go('quarters')}/><//>
     <${Sec} id="mkt" title="Markets"><${MarketClock} compact/><//>
     <${Sec} id="news" title="News today" right=${html`<button class="lnk" onClick=${() => { LS.set('compound.gitab', 'cal'); C.go('intel') }}>All</button>`}><${NewsMini}/><//>
     <${Sec} id="sess" title="Session" right=${sess?.start && !sess.end ? html`<span class="chip pos tn">● ${fmtDur(elapsed)}</span>` : null}>
