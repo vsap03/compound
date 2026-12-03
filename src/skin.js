@@ -1,5 +1,6 @@
 /* ================= Orbita look: 12 themes × accents, soft cards, dock nav ================= */
 const OTHEMES = {
+  pitch: { n: 'Pitch', d: 'Pure black, accent only', flat: true, bg: '#000000', bg2: '#0B0B0D', bg3: '#151518', surface: '#060607', hover: '#111114', border: '#1C1C21', border2: '#2C2C33', acc: '#7048F8', accD: '#5530D8', t1: '#F4F4F6', t2: '#B9B9C2', t3: '#85858F', pos: '#00E676', neg: '#FF2D55', warn: '#FFD400', grid: '#0E0E11' },
   obsidian: { n: 'Obsidian', d: 'Pure black, max contrast', bg: '#000000', bg2: '#07070B', bg3: '#0E0E15', surface: '#05050A', hover: '#0B0B12', border: '#14141D', border2: '#2A2A3A', acc: '#7048F8', accD: '#4F2BD6', t1: '#F5F6FC', t2: '#B0B5CC', t3: '#787C94', pos: '#00FF6A', neg: '#FF2D55', warn: '#FFD400', grid: '#101018' },
   lagoon: { n: 'Lagoon', d: 'Deep teal-tinted dark', bg: '#03181D', bg2: '#062B2F', bg3: '#0E3F42', surface: '#062B2F', hover: '#0F4347', border: '#1A565A', border2: '#2E7B80', acc: '#1FD4D8', accD: '#15A9AD', t1: '#DFFCFD', t2: '#94CFD2', t3: '#83ACAF', pos: '#00FF6A', neg: '#FF2D55', warn: '#FFD400', grid: '#0F3B3E' },
   admiral: { n: 'Admiral', d: 'Navy with brass details', bg: '#02091B', bg2: '#061638', bg3: '#0C2256', surface: '#091E4D', hover: '#102C66', border: '#1B3B78', border2: '#2F5DA8', acc: '#3F95FF', accD: '#1F77EA', t1: '#E5EEFF', t2: '#9EBAF0', t3: '#758EBC', pos: '#00FF6A', neg: '#FF2D55', warn: '#FFD400', grid: '#0F2654' },
@@ -22,14 +23,14 @@ const SKIN_VARS = ['--bg', '--panel', '--card', '--card2', '--hover', '--line', 
 function applySkin(st) {
   const r = document.documentElement; const on = (st.skin || 'orbita') === 'orbita';
   r.classList.toggle('orb', on);
-  if (!on) { SKIN_VARS.forEach(v => r.style.removeProperty(v)); r.classList.toggle('lt', st.theme === 'light'); r.dataset.acc = st.accent || 'cobalt'; return }
-  const T = OTHEMES[st.otheme] || OTHEMES.cosmos; const L = !!T.light; const acc = st.oacc || T.acc;
-  r.classList.toggle('lt', L); r.dataset.acc = 'orb';
-  const frame = L ? mixH(T.bg, '#000000', .05) : mixH(T.bg, '#000000', .42);
+  if (!on) { r.classList.remove('flat'); SKIN_VARS.forEach(v => r.style.removeProperty(v)); r.classList.toggle('lt', st.theme === 'light'); r.dataset.acc = st.accent || 'cobalt'; return }
+  const T = OTHEMES[st.otheme] || OTHEMES.pitch; const L = !!T.light; const acc = st.oacc || T.acc;
+  r.classList.toggle('lt', L); r.classList.toggle('flat', !!T.flat); r.dataset.acc = 'orb';
+  const frame = T.flat ? '#000000' : L ? mixH(T.bg, '#000000', .05) : mixH(T.bg, '#000000', .42);
   const onAcc = lum(acc) > .45 ? '#0B0B10' : '#FFFFFF';
   const V = {
-    '--frame': frame, '--bg': frame, '--panel': T.bg, '--card': mixH(T.bg, T.t1, L ? 0 : .018), '--card2': T.bg2, '--bg3': T.bg3, '--surf': T.surface, '--hover': T.hover,
-    '--line': rgba(mixH(acc, T.t1, .78), L ? .14 : .09), '--line2': rgba(mixH(acc, T.t1, .7), L ? .22 : .16), '--line3': T.border2,
+    '--frame': frame, '--bg': frame, '--panel': T.bg, '--card': T.flat ? T.surface : mixH(T.bg, T.t1, L ? 0 : .018), '--card2': T.bg2, '--bg3': T.bg3, '--surf': T.surface, '--hover': T.hover,
+    '--line': T.flat ? 'rgba(255,255,255,.075)' : rgba(mixH(acc, T.t1, .78), L ? .14 : .09), '--line2': T.flat ? 'rgba(255,255,255,.12)' : rgba(mixH(acc, T.t1, .7), L ? .22 : .16), '--line3': T.border2,
     '--fg': T.t1, '--fg2': T.t2, '--mut': T.t3, '--dim': mixH(T.t3, T.bg, .3),
     '--acc': acc, '--acc2': st.oacc ? mixH(acc, '#000000', .26) : T.accD, '--accs': rgba(acc, L ? .12 : .18), '--accg': rgba(acc, L ? .3 : .36), '--onacc': onAcc, '--ktop': mixH(acc, '#ffffff', .16),
     '--pos': T.pos, '--poss': rgba(T.pos, L ? .1 : .12), '--neg': L ? T.neg : '#FF5C78', '--negs': rgba(T.neg, L ? .09 : .13),
@@ -42,11 +43,11 @@ function applySkin(st) {
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', frame);
 }
 function SkinPicker({ st, set }) {
-  const skin = st.skin || 'orbita'; const cur = st.otheme || 'cosmos';
+  const skin = st.skin || 'orbita'; const cur = st.otheme || 'pitch';
   return html`<div class="col" style=${{ gap: '14px', gridColumn: '1/-1' }}>
     <${Field} label="Look"><${Seg} v=${skin} set=${v => set({ skin: v })} opts=${[['orbita', 'Orbita'], ['glass', 'Liquid glass']]}/><//>
     ${skin === 'orbita' && html`<${Field} label="Theme"><div class="othemes">${Object.entries(OTHEMES).map(([k, T]) => html`<button key=${k} type="button" class=${'othm' + (cur === k ? ' on' : '')} onClick=${() => set({ otheme: k })} style=${{ background: T.bg, color: T.t1, borderColor: cur === k ? (st.oacc || T.acc) : T.border }}>
         <span class="othsw"><i style=${{ background: T.bg2 }}></i><i style=${{ background: st.oacc || T.acc }}></i><i style=${{ background: T.pos }}></i></span><b>${T.n}</b><small style=${{ color: T.t3 }}>${T.d}</small></button>`)}</div><//>
-      <${Field} label="Accent"><div class="row" style=${{ gap: '8px' }}>${OACCENTS.map(([c, n]) => { const col = c || (OTHEMES[cur] || OTHEMES.cosmos).acc; const on = (st.oacc || '') === c; return html`<button key=${n} type="button" title=${n} onClick=${() => set({ oacc: c })} class=${'oacc' + (on ? ' on' : '')} style=${{ background: col }}>${!c ? html`<span>T</span>` : ''}</button>` })}</div><//>`}
+      <${Field} label="Accent"><div class="row" style=${{ gap: '8px' }}>${OACCENTS.map(([c, n]) => { const col = c || (OTHEMES[cur] || OTHEMES.pitch).acc; const on = (st.oacc || '') === c; return html`<button key=${n} type="button" title=${n} onClick=${() => set({ oacc: c })} class=${'oacc' + (on ? ' on' : '')} style=${{ background: col }}>${!c ? html`<span>T</span>` : ''}</button>` })}</div><//>`}
   </div>`;
 }

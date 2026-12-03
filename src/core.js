@@ -96,7 +96,7 @@ const DEFAULT_SETTINGS = {
   emotions: ['Calm', 'Confident', 'Patient', 'Focused', 'Anxious', 'FOMO', 'Greedy', 'Frustrated', 'Bored', 'Fearful', 'Euphoric', 'Tilted'],
   maxDailyLoss: 1200, maxTrades: 4, maxConsecLosses: 3, dailyGoal: 500,
   defaultSymbol: 'MNQ', defaultQty: 2, commissions: {}, dedupeCopies: true,
-  theme: 'dark', accent: 'cobalt', skin: 'orbita', otheme: 'cosmos', oacc: '', themeV: 3, glass: true, glassT: 50, bgImg: true, dreamPrice: 1800000, firmLogos: {}, onboarded: false,
+  theme: 'dark', accent: 'cobalt', skin: 'orbita', otheme: 'pitch', oacc: '', themeV: 3, glass: true, glassT: 50, bgImg: true, dreamPrice: 1800000, firmLogos: {}, onboarded: false,
 };
 const POS_EMO = new Set(['Calm', 'Confident', 'Patient', 'Focused']);
 const QUOTES = [
