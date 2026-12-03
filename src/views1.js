@@ -330,7 +330,7 @@ function mdLite(s) {
   if (inL) out += `</${inL}>`;
   return out;
 }
-function AskBtn({ label, q, C }) { return html`<button class="btn btn-t xs ai" onClick=${() => C.go('ai', { ask: q })}><${I} n="spark" s=${13}/>${label}</button>` }
+function AskBtn() { return null }
 
 function CopyGroupCard({ S, t }) {
   const g = groupOf(S, t).map(x => ({ ...x, ...tradeCalc(x, S.settings) })).sort((a, b) => (b.lead ? 1 : 0) - (a.lead ? 1 : 0));

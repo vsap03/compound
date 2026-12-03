@@ -1,6 +1,6 @@
 // Compound service worker: app shell offline, network-first so updates land fast
-const V='compound-43d62ffd4b';
-const SHELL=['./','index.html','app.js?v=43d62ffd4b','app.css?v=43d62ffd4b','config.js?v=43d62ffd4b','htm-preact.js','lightweight-charts.js','supabase.js','manifest.webmanifest','icon-192.png','apple-touch-icon.png','bg-bw.jpg','car-cut.webp'];
+const V='compound-fd10b3cd99';
+const SHELL=['./','index.html','app.js?v=fd10b3cd99','app.css?v=fd10b3cd99','config.js?v=fd10b3cd99','htm-preact.js','lightweight-charts.js','supabase.js','manifest.webmanifest','icon-192.png','apple-touch-icon.png','bg-bw.jpg','car-cut.webp'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
