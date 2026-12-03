@@ -1634,7 +1634,6 @@ function Dashboard({ C }) {
   const noTrades = !Object.keys(S.trades).length;
   return html`<div class="page">
     <${PageHead} title="Dashboard" sub=${fmtLong(new Date()) + ' · ' + scopeLabel(S, C.F)}><button class="btn btn-t sm" onClick=${() => UI.open('settings')}><${I} n="gear"/>Settings</button><//>
-    ${!noTrades && (() => { const d = new Date(); const lm = d.getDate() <= 7; const P = rwPeriods(d).find(p => p.id === (lm ? 'lmonth' : 'month')); return html`<button class="rwdash" onClick=${() => UI.open('rewind', { pid: P.id, F: C.F })}><span class="rwdi"><${I} n="play" s=${16}/></span><span class="col" style=${{ gap: '1px', flex: 1, minWidth: 0 }}><b>Your ${P.name} Rewind${lm ? ' is ready' : ' so far'}</b><span class="mut" style=${{ fontSize: '11.5px' }}>Your month as a story: P&L, best day, top setups, golden hour, trader type.</span></span><${I} n="right" s=${16}/></button>` })()}
     ${noTrades && html`<div class="card" style=${{ padding: '22px 24px', background: 'radial-gradient(120% 160% at 0% 0%,var(--accs),transparent 55%),var(--card)' }}>
       <h3 style=${{ fontSize: '16.5px' }}>Log your first trade</h3><div class="mut" style=${{ marginTop: '4px' }}>Your numbers, calendar, score and coach fill in from your trades. Start with one.</div>
       <div class="row" style=${{ marginTop: '16px' }}><button class="btn btn-w" onClick=${() => UI.open('trade')}>Log a trade</button><button class="btn btn-g" onClick=${() => UI.open('import')}>Import trades</button><button class="btn btn-g" onClick=${() => UI.open('account')}>Add prop account</button><button class="btn btn-t" onClick=${() => { loadSample(); toast('Sample data loaded. Remove it any time in Settings → Data.') }}>Preview with sample data</button></div></div>`}
@@ -4590,7 +4589,7 @@ function Backtest({ C }) {
 const VIEWS = [
   ['dashboard', 'Dashboard', 'grid'], ['journal', 'Journal', 'book'], ['showcase', 'Showcase', 'star'], ['strategy', 'Strategy', 'target'], ['study', 'Study', 'column'],
   '|',
-  ['chart', 'Chart', 'candle'], ['analytics', 'Analytics', 'bars'], ['propfirm', 'Propfirm', 'building'], ['ai', 'AI', 'spark'], ['progress', 'Progress', 'trophy'], ['rewind', 'Rewind', 'rewind'], ['intel', 'Intel', 'globe'], ['quarters', 'Quarters', 'quarter'], ['backtest', 'Backtest', 'replay'],
+  ['chart', 'Chart', 'candle'], ['analytics', 'Analytics', 'bars'], ['propfirm', 'Propfirm', 'building'], ['ai', 'AI', 'spark'], ['progress', 'Progress', 'trophy'], ['intel', 'Intel', 'globe'], ['quarters', 'Quarters', 'quarter'], ['backtest', 'Backtest', 'replay'],
 ];
 
 function Desk({ C, onPick }) {
@@ -4687,7 +4686,7 @@ function App() {
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
   }, [modals.length, mode]);
   const scope = scopeLabel(S, F);
-  const V = { flex: Flex, dashboard: Dashboard, journal: Journal, showcase: Showcase, strategy: Strategy, study: Study, chart: ChartPage, analytics: Analytics, propfirm: Propfirm, ai: AIPage, progress: Progress, rewind: Rewind, news: GlobalIntel, intel: GlobalIntel, quarters: Quarters, backtest: Backtest, flex: Flex }[view] || Dashboard;
+  const V = { flex: Flex, dashboard: Dashboard, journal: Journal, showcase: Showcase, strategy: Strategy, study: Study, chart: ChartPage, analytics: Analytics, propfirm: Propfirm, ai: AIPage, progress: Progress, rewind: Dashboard, news: GlobalIntel, intel: GlobalIntel, quarters: Quarters, backtest: Backtest, flex: Flex }[view] || Dashboard;
   const tabs = VIEWS.filter(v => v !== '|');
   const sync = store.mode === 'cloud' ? (store.syncErr ? ['wait', 'Reconnecting…'] : ['ok', 'Synced across devices' + (store.lastSync ? ' · ' + fmtTime(store.lastSync) : '')]) : store.mode === 'local' ? ['loc', 'This browser only · not syncing'] : ['wait', 'Connecting…'];
   const full = view === 'ai'; const wide = view === 'chart' && LIVE_OK && LS.get('compound.chartmode', 'live') === 'live';
