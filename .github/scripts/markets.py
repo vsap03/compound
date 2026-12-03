@@ -1,6 +1,7 @@
 """Market data for Compound's Global Intelligence, Quarterly Theory and Backtest sections.
 Free Yahoo Finance chart API. Usage: markets.py summary OUTDIR  |  markets.py bars OUTDIR"""
-import json, sys, time, os, urllib.request, urllib.parse, datetime as dt
+import json, sys, time, os, socket, urllib.request, urllib.parse, datetime as dt
+socket.setdefaulttimeout(20)
 
 SYMS = {  # app symbol: (yahoo ticker, display name, group, price decimals)
     'NQ': ('NQ=F', 'Nasdaq 100', 'Indices', 2), 'ES': ('ES=F', 'S&P 500', 'Indices', 2), 'YM': ('YM=F', 'Dow Jones', 'Indices', 0),
@@ -16,7 +17,7 @@ UA = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit
 def chart(tk, interval, rng):
     for host in ('query1', 'query2'):
         url = f'https://{host}.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(tk)}?interval={interval}&range={rng}&includePrePost=true'
-        for a in range(3):
+        for a in range(2):
             try:
                 with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
                     j = json.load(r)
@@ -24,7 +25,7 @@ def chart(tk, interval, rng):
                 rows = [(t, o, h, l, c) for t, o, h, l, c in zip(ts, q['open'], q['high'], q['low'], q['close']) if None not in (o, h, l, c)]
                 return rows, res.get('meta', {})
             except Exception as e:
-                print('retry', tk, interval, e, file=sys.stderr); time.sleep(2 + a * 2)
+                print('retry', host, tk, interval, repr(e)[:120], flush=True); time.sleep(1 + a)
     return [], {}
 
 def pack(rows, d):
@@ -34,7 +35,7 @@ def pack(rows, d):
 def summary(out):
     data = {}
     for k, (tk, name, grp, d) in SYMS.items():
-        daily, meta = chart(tk, '1d', '2y'); hourly, _ = chart(tk, '60m', '1mo')
+        daily, meta = chart(tk, '1d', '2y'); hourly, _ = chart(tk, '60m', '1mo'); print(k, len(daily), len(hourly), flush=True)
         if not daily: continue
         data[k] = {'name': name, 'g': grp, 'd': d, 'tz': meta.get('exchangeTimezoneName', ''), 'px': meta.get('regularMarketPrice'), 'prev': meta.get('chartPreviousClose'),
                    'D': pack(daily, d), 'H': pack(hourly, d)}

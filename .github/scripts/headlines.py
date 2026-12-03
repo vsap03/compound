@@ -1,5 +1,5 @@
 """Market-moving headlines from free RSS feeds, scored by impact. Usage: headlines.py OUTDIR"""
-import json, sys, os, re, html, urllib.request, datetime as dt, email.utils, xml.etree.ElementTree as ET
+import json, sys, os, re, html, socket, urllib.request, datetime as dt, email.utils, xml.etree.ElementTree as ET
 
 FEEDS = [
     ('investingLive', 'https://investinglive.com/feed/'),
@@ -12,6 +12,7 @@ FEEDS = [
     ('ForexLive', 'https://www.forexlive.com/feed/news'),
     ('BBC Business', 'https://feeds.bbci.co.uk/news/business/rss.xml'),
 ]
+socket.setdefaulttimeout(15)
 UA = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'}
 KEYS = [  # (regex, weight, tags)
     (r'\bfed\b|fomc|powell|federal reserve|rate (cut|hike)|interest rate', 5, ['USD', 'Rates']),
@@ -39,7 +40,8 @@ def when(s):
 now = dt.datetime.now(dt.timezone.utc); items, ok = [], []
 for src, url in FEEDS:
     try: root = ET.fromstring(get(url))
-    except Exception as e: print('skip', src, e, file=sys.stderr); continue
+    except Exception as e: print('skip', src, repr(e)[:120], flush=True); continue
+    print('ok', src, flush=True)
     ok.append(src); ns = {'a': 'http://www.w3.org/2005/Atom'}
     nodes = root.findall('.//item') or root.findall('.//a:entry', ns)
     for n in nodes[:60]:

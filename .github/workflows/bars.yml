@@ -11,10 +11,11 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Build bars
-        run: python3 .github/scripts/markets.py bars /tmp/out
+        run: timeout 900 python3 -u .github/scripts/markets.py bars /tmp/out
       - name: Publish to the bars branch
         run: |
           cd /tmp/out && du -sh bars

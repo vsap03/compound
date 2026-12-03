@@ -11,13 +11,14 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Build data
         run: |
           mkdir -p /tmp/out
-          python3 .github/scripts/headlines.py /tmp/out || echo "headlines failed"
-          python3 .github/scripts/markets.py summary /tmp/out || echo "summary failed"
+          timeout 240 python3 -u .github/scripts/headlines.py /tmp/out || echo "headlines failed"
+          timeout 600 python3 -u .github/scripts/markets.py summary /tmp/out || echo "summary failed"
       - name: Publish to the data branch (single commit, no history growth)
         run: |
           cd /tmp/out && ls -la
