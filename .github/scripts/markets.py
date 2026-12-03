@@ -3,30 +3,44 @@ Free Yahoo Finance chart API. Usage: markets.py summary OUTDIR  |  markets.py ba
 import json, sys, time, os, socket, urllib.request, urllib.parse, datetime as dt
 socket.setdefaulttimeout(20)
 
-SYMS = {  # app symbol: (yahoo ticker, display name, group, price decimals)
-    'NQ': ('NQ=F', 'Nasdaq 100', 'Indices', 2), 'ES': ('ES=F', 'S&P 500', 'Indices', 2), 'YM': ('YM=F', 'Dow Jones', 'Indices', 0),
-    'RTY': ('RTY=F', 'Russell 2000', 'Indices', 1), 'GC': ('GC=F', 'Gold', 'Metals', 1), 'SI': ('SI=F', 'Silver', 'Metals', 3),
-    'CL': ('CL=F', 'Crude oil', 'Energy', 2), 'DXY': ('DX-Y.NYB', 'Dollar index', 'Dollar', 3),
-    'EURUSD': ('EURUSD=X', 'EUR/USD', 'FX', 5), 'GBPUSD': ('GBPUSD=X', 'GBP/USD', 'FX', 5), 'USDJPY': ('USDJPY=X', 'USD/JPY', 'FX', 3),
-    'AUDUSD': ('AUDUSD=X', 'AUD/USD', 'FX', 5), 'USDCAD': ('USDCAD=X', 'USD/CAD', 'FX', 5), 'USDCHF': ('USDCHF=X', 'USD/CHF', 'FX', 5),
-    'NZDUSD': ('NZDUSD=X', 'NZD/USD', 'FX', 5), 'GBPJPY': ('GBPJPY=X', 'GBP/JPY', 'FX', 3), 'EURJPY': ('EURJPY=X', 'EUR/JPY', 'FX', 3),
-    'BTC': ('BTC-USD', 'Bitcoin', 'Crypto', 0), 'VIX': ('^VIX', 'VIX', 'Volatility', 2), 'US10Y': ('^TNX', 'US 10Y yield', 'Rates', 3),
+SYMS = {  # app symbol: (CNBC symbol, display name, group, price decimals)
+    'NQ': ('@ND.1', 'Nasdaq 100', 'Indices', 2), 'ES': ('@SP.1', 'S&P 500', 'Indices', 2), 'YM': ('@DJ.1', 'Dow Jones', 'Indices', 0),
+    'GC': ('@GC.1', 'Gold', 'Metals', 1), 'SI': ('@SI.1', 'Silver', 'Metals', 3), 'CL': ('@CL.1', 'Crude oil', 'Energy', 2), 'DXY': ('.DXY', 'Dollar index', 'Dollar', 3),
+    'EURUSD': ('EUR=', 'EUR/USD', 'FX', 5), 'GBPUSD': ('GBP=', 'GBP/USD', 'FX', 5), 'USDJPY': ('JPY=', 'USD/JPY', 'FX', 3), 'AUDUSD': ('AUD=', 'AUD/USD', 'FX', 5),
+    'USDCAD': ('CAD=', 'USD/CAD', 'FX', 5), 'USDCHF': ('CHF=', 'USD/CHF', 'FX', 5), 'NZDUSD': ('NZD=', 'NZD/USD', 'FX', 5), 'GBPJPY': ('GBPJPY=', 'GBP/JPY', 'FX', 3), 'EURJPY': ('EURJPY=', 'EUR/JPY', 'FX', 3),
+    'BTC': ('BTC.CM=', 'Bitcoin', 'Crypto', 0), 'VIX': ('.VIX', 'VIX', 'Volatility', 2), 'US10Y': ('US10Y', 'US 10Y yield', 'Rates', 3),
 }
 UA = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'Accept': 'application/json'}
+CHUNK = {'5M': 12, '1H': 120, '1D': 4000}  # days per request
 
-def chart(tk, interval, rng):
-    for host in ('query1', 'query2'):
-        url = f'https://{host}.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(tk)}?interval={interval}&range={rng}&includePrePost=true'
+def chart(tk, bt, days):
+    """CNBC bars, fetched in chunks, oldest first: list of (unix sec, o, h, l, c)."""
+    end = dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=1); start = end - dt.timedelta(days=days); rows = {}; cur = start
+    while cur < end:
+        nxt = min(end, cur + dt.timedelta(days=CHUNK[bt])); f = lambda d: d.strftime('%Y%m%d%H%M%S')
+        url = f'https://ts-api.cnbc.com/harmony/app/bars/{urllib.parse.quote(tk, safe="@.=")}/{bt}/{f(cur)}/{f(nxt)}/adjusted/EST5EDT.json'
         for a in range(2):
             try:
-                with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r:
-                    j = json.load(r)
-                res = j['chart']['result'][0]; q = res['indicators']['quote'][0]; ts = res.get('timestamp') or []
-                rows = [(t, o, h, l, c) for t, o, h, l, c in zip(ts, q['open'], q['high'], q['low'], q['close']) if None not in (o, h, l, c)]
-                return rows, res.get('meta', {})
+                with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30) as r: j = json.load(r)
+                for b in (j.get('barData') or {}).get('priceBars') or []:
+                    try: rows[int(b['tradeTimeinMills']) // 1000] = (float(b['open']), float(b['high']), float(b['low']), float(b['close']))
+                    except Exception: pass
+                break
             except Exception as e:
-                print('retry', host, tk, interval, repr(e)[:120], flush=True); time.sleep(1 + a)
-    return [], {}
+                print('retry', tk, bt, repr(e)[:120], flush=True); time.sleep(1 + a)
+        cur = nxt; time.sleep(.15)
+    return [(t, *rows[t]) for t in sorted(rows)], {}
+
+def agg(rows, sec):
+    out = []; cur = None
+    for t, o, h, l, c in rows:
+        k = t - t % sec
+        if cur and cur[0] == k: cur = (k, cur[1], max(cur[2], h), min(cur[3], l), c)
+        else:
+            if cur: out.append(cur)
+            cur = (k, o, h, l, c)
+    if cur: out.append(cur)
+    return out
 
 def pack(rows, d):
     f = lambda v: round(v, d)
@@ -35,26 +49,27 @@ def pack(rows, d):
 def summary(out):
     data = {}
     for k, (tk, name, grp, d) in SYMS.items():
-        daily, meta = chart(tk, '1d', '2y'); hourly, _ = chart(tk, '60m', '1mo'); print(k, len(daily), len(hourly), flush=True)
+        daily, meta = chart(tk, '1D', 760); hourly, _ = chart(tk, '1H', 35); print(k, len(daily), len(hourly), flush=True)
         if not daily: continue
-        data[k] = {'name': name, 'g': grp, 'd': d, 'tz': meta.get('exchangeTimezoneName', ''), 'px': meta.get('regularMarketPrice'), 'prev': meta.get('chartPreviousClose'),
+        data[k] = {'name': name, 'g': grp, 'd': d, 'px': (hourly or daily)[-1][4], 'prev': daily[-2][4] if len(daily) > 1 else None,
                    'D': pack(daily, d), 'H': pack(hourly, d)}
-        time.sleep(.4)
-    if not data: sys.exit('yahoo unreachable')
+    if not data: sys.exit('cnbc unreachable')
     json.dump({'at': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'syms': data}, open(os.path.join(out, 'market.json'), 'w'), separators=(',', ':'))
     print('market.json', len(data), 'symbols')
 
-BARS = {'5m': ('5m', '60d', ['NQ', 'ES', 'GC', 'EURUSD', 'GBPUSD', 'YM']), '15m': ('15m', '60d', None), '1h': ('60m', '730d', None), '1d': ('1d', '10y', None)}
-REPLAY = ['NQ', 'ES', 'YM', 'RTY', 'GC', 'CL', 'EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'GBPJPY', 'BTC']
+REPLAY = ['NQ', 'ES', 'YM', 'GC', 'SI', 'CL', 'EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'GBPJPY', 'BTC']
 def bars(out):
     os.makedirs(os.path.join(out, 'bars'), exist_ok=True); idx = {}
-    for tf, (iv, rng, only) in BARS.items():
-        for k in (only or REPLAY):
-            tk, name, grp, d = SYMS[k]; rows, _ = chart(tk, iv, rng)
-            if len(rows) < 50: continue
-            json.dump(pack(rows, d), open(os.path.join(out, 'bars', f'{k}_{tf}.json'), 'w'), separators=(',', ':'))
-            idx.setdefault(k, {'name': name, 'd': d, 'tf': {}})['tf'][tf] = [rows[0][0], rows[-1][0], len(rows)]
-            time.sleep(.4)
+    def save(k, tf, rows, name, d):
+        if len(rows) < 50: return
+        json.dump(pack(rows, d), open(os.path.join(out, 'bars', f'{k}_{tf}.json'), 'w'), separators=(',', ':'))
+        idx.setdefault(k, {'name': name, 'd': d, 'tf': {}})['tf'][tf] = [rows[0][0], rows[-1][0], len(rows)]
+    for k in REPLAY:
+        tk, name, grp, d = SYMS[k]
+        m5, _ = chart(tk, '5M', 60); save(k, '5m', m5, name, d); save(k, '15m', agg(m5, 900), name, d)
+        h1, _ = chart(tk, '1H', 730); save(k, '1h', h1, name, d)
+        d1, _ = chart(tk, '1D', 3650); save(k, '1d', d1, name, d)
+        print(k, len(m5), len(h1), len(d1), flush=True)
     json.dump({'at': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'syms': idx}, open(os.path.join(out, 'bars', 'index.json'), 'w'), separators=(',', ':'))
     print('bars', sum(len(v['tf']) for v in idx.values()), 'files')
 
