@@ -77,8 +77,8 @@ function App() {
   const [lc, setLc] = useState(LS.get('compound.ldc', false)); const [rc, setRc] = useState(LS.get('compound.rdc', false));
   const [lo, setLo] = useState(false); const [ro, setRo] = useState(false);
   const mainRef = useRef();
-  useLayoutEffect(() => { const r = document.documentElement; r.classList.toggle('lt', S.settings.theme === 'light'); r.dataset.acc = S.settings.accent || 'cobalt' }, [S.settings.theme, S.settings.accent]);
-  useLayoutEffect(() => applyGlass(S.settings), [S.settings.glass, S.settings.glassT, S.settings.bgImg]);
+  useLayoutEffect(() => applySkin(S.settings), [S.settings.theme, S.settings.accent, S.settings.skin, S.settings.otheme, S.settings.oacc]);
+  useLayoutEffect(() => applyGlass(S.settings), [S.settings.glass, S.settings.glassT, S.settings.bgImg, S.settings.skin]);
   useEffect(() => { if (store.mode !== 'cloud' && store.mode !== 'local') return; if ((S.settings.themeV || 0) < 3) store.setSettings({ themeV: 3, accent: 'cobalt' }) }, [store.mode, S.settings.themeV]);
   useEffect(() => { if (store.mode !== 'cloud' && store.mode !== 'local') return; if (store.mode === 'cloud' && !(store.ready.root && store.ready.accounts && store.ready.trades)) return; if ((S.settings.cfdV || 0) < 2 && Object.keys(S.accounts).length) { const n = migrateCfdPV(S); if (n) toast(`Fixed NAS100 P&L on ${n} CFD trade${n > 1 ? 's' : ''} ($10 per point per lot)`) } }, [store.mode, S.settings.cfdV, Object.keys(S.accounts).length, store.ready.trades]);
   const go = (v, p) => { setView(v); setParams(p ? { ...p, _: Date.now() } : null); LS.set('compound.view', v); setModals([]); setLo(false); setRo(false); if (mainRef.current) mainRef.current.scrollTop = 0 };

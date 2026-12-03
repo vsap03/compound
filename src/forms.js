@@ -603,11 +603,13 @@ function Settings({ onClose, tab: tab0 }) {
     <${Seg} v=${tab} set=${setTab} opts=${[['general', 'General'], ['journal', 'Journal'], ['guard', 'Guardrails'], ['instr', 'Instruments'], ...(store.backend === 'supabase' ? [['ai', 'AI']] : []), ['data', 'Data']]}/>
     ${tab === 'general' && html`<div class="grid g2" style=${{ gap: '18px' }}>
       <${Field} label="Your name"><input class="in" value=${st.name} onInput=${e => set({ name: e.target.value })}/><//>
-      <${Field} label="Appearance"><${Seg} v=${st.theme} set=${v => set({ theme: v })} opts=${[['dark', 'Dark', 'moon'], ['light', 'Light', 'sun']]}/><//>
+      <${SkinPicker} st=${st} set=${set}/>
+      ${st.skin === 'glass' && html`      <${Field} label="Appearance"><${Seg} v=${st.theme} set=${v => set({ theme: v })} opts=${[['dark', 'Dark', 'moon'], ['light', 'Light', 'sun']]}/><//>
       <${Field} label="Accent"><div class="row" style=${{ gap: '8px' }}>${[['cobalt', '#5B8CFF'], ['violet', '#9D7BFF'], ['ember', '#FF8A4C'], ['ice', '#6FD3FF'], ['gold', '#F3B43F'], ['mono', '#E9EAEE']].map(([k, c]) => html`<button key=${k} onClick=${() => set({ accent: k })} title=${k} style=${{ width: '30px', height: '30px', borderRadius: '9px', background: c, outline: st.accent === k ? '2px solid var(--fg)' : 'none', outlineOffset: '2px' }}></button>`)}</div><//>
       <${Field} label="Liquid glass" hint="Frosted, see-through surfaces across the app"><${Seg} v=${st.glass === false ? 'off' : 'on'} set=${v => set({ glass: v === 'on' })} opts=${[['on', 'On'], ['off', 'Off']]}/><//>
       ${st.glass !== false && html`<${GlassSlider} st=${st} set=${set}/>`}
       ${st.glass !== false && html`<${Field} label="Background image"><${Seg} v=${st.bgImg === false ? 'off' : 'on'} set=${v => set({ bgImg: v === 'on' })} opts=${[['on', 'Leopard'], ['off', 'Plain black']]}/><//>`}
+`}
       <${Field} label="Default symbol & size"><div class="row" style=${{ flexWrap: 'nowrap' }}><input class="in" list="syms" value=${st.defaultSymbol} onInput=${e => set({ defaultSymbol: e.target.value.toUpperCase() })}/><input class="in tn" style=${{ width: '90px' }} value=${st.defaultQty} onInput=${e => set({ defaultQty: +e.target.value || 1 })}/></div><//>
       <label class="row" style=${{ gap: '8px', fontSize: '12px', cursor: 'pointer' }}><input type="checkbox" checked=${st.dedupeCopies} onChange=${e => set({ dedupeCopies: e.target.checked })}/>Count copy-traded ideas once in analytics (when viewing all accounts)</label></div>`}
     ${tab === 'journal' && html`<div class="grid g2" style=${{ gap: '18px' }}>

@@ -197,7 +197,7 @@ function Scatter({ pts, h = 240, xFmt = v => v, yFmt = v => moneyK(v), xLabel = 
 const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 /* liquid glass: transparency 0..100 → tint alpha and blur radius; applied live while the slider moves */
 function applyGlass(st, tOverride) {
-  const r = document.documentElement; const on = st.glass !== false;
+  const r = document.documentElement; const on = st.glass !== false && st.skin === 'glass';
   r.classList.toggle('glass', on); r.classList.toggle('bgon', on && st.bgImg !== false);
   const t = clamp((tOverride ?? st.glassT ?? 50), 0, 100) / 100;
   r.style.setProperty('--gA', (0.78 - 0.6 * t).toFixed(3));
@@ -217,7 +217,7 @@ function EquityChart({ series, h = 260, area = true }) {
     let tp = 0; data.forEach(d => { if (d.time <= tp) d.time = tp + 1; tp = d.time });
     s.setData(data); chart.timeScale().fitContent();
     return () => chart.remove();
-  }, [series, UIS.hide, store.s.settings.theme, store.s.settings.accent]);
+  }, [series, UIS.hide, store.s.settings.theme, store.s.settings.accent, store.s.settings.skin, store.s.settings.otheme, store.s.settings.oacc]);
   if (!window.LightweightCharts) return html`<div style=${{ height: h + 'px' }}><${Spark} vals=${[0, ...series.map(p => p.v)]} w=${600} h=${h}/></div>`;
   return html`<div ref=${el} style=${{ width: '100%', height: h + 'px' }}></div>`;
 }
